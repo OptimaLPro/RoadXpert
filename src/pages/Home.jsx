@@ -67,18 +67,50 @@ const Home = () => {
           onLoad={() => detect(imageRef.current, model, canvasRef.current)}
         />
         <video
-          autoPlay
-          muted
+         autoPlay
+         muted
+         playsInline
+         webkit-playsinline="true"
+         // Ensure the video fills the container without user interaction:
+         style={{
+           width: '100%',
+           height: 'auto',
+           objectFit: 'cover',
+           pointerEvents: 'none' // disables touch interactions (controls)
+         }}
           ref={cameraRef}
           onPlay={() => detectVideo(cameraRef.current, model, canvasRef.current)}
         />
         <video
           autoPlay
           muted
+          playsInline
+          webkit-playsinline="true"
+          // Ensure the video fills the container without user interaction:
+          style={{
+            width: '100%',
+            height: 'auto',
+            objectFit: 'cover',
+            pointerEvents: 'none' // disables touch interactions (controls)
+          }}
           ref={videoRef}
           onPlay={() => detectVideo(videoRef.current, model, canvasRef.current)}
         />
-        <canvas width={model.inputShape[1]} height={model.inputShape[2]} ref={canvasRef} />
+        <canvas
+          ref={canvasRef}
+          width={model.inputShape[1]}
+          height={model.inputShape[2]}
+          // Overlay the canvas on top of the video:
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            pointerEvents: 'none'
+          }}
+        />
+
       </div>
 
       <ButtonHandler imageRef={imageRef} cameraRef={cameraRef} videoRef={videoRef} />
