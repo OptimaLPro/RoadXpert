@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useRef, useEffect } from "react";
 import ButtonHandler from "@/components/ui/btn-handler";
 import { Button } from "@/components/ui/button";
 import { SelectModel } from "@/components/ui/combobox";
@@ -6,6 +6,7 @@ import Loader from "@/components/ui/Loader/loader";
 import { detect, detectVideo } from "@/utils/detect";
 import useLoadModel from "@/hooks/useLoadModel";
 import { useNavigate } from "react-router";
+import { useMotionDetection } from "@/hooks/useMotionDetection";
 
 const Home = () => {
   const { model, loading, setModelName } = useLoadModel("yolov11n");
@@ -16,8 +17,15 @@ const Home = () => {
   const videoRef = useRef(null);
   const cameraRef = useRef(null);
   const canvasRef = useRef(null);
-  // ref לשליטה בלולאת הזיהוי – כאן אנחנו מניחים שהזיהוי תמיד פעיל
   const detectionActiveRef = useRef(true);
+
+  // זיהוי תנועה לפי חיישנים
+  const isMoving = useMotionDetection(0.3);
+
+  // עדכון ה־ref שמפעיל או עוצר את YOLO
+  useEffect(() => {
+    detectionActiveRef.current = isMoving;
+  }, [isMoving]);
 
   if (loading.loading)
     return (
@@ -28,19 +36,26 @@ const Home = () => {
 
   return (
     <div className="h-full px-[10px] relative flex flex-col justify-center items-center">
+      {/* תצוגת סטטוס תנועה */}
+      <div
+        className={`fixed top-4 right-4 z-50 px-4 py-2 rounded-xl text-sm font-medium shadow-lg transition-all duration-300 ${
+          isMoving ? "bg-green-600 text-white" : "bg-red-600 text-white"
+        }`}
+      >
+        {isMoving ? "בתנועה" : "עצירה"}
+      </div>
+
       <div className="flex flex-col items-center gap-3 my-8">
         <p className="text-xl">Select Model:</p>
         <SelectModel model={model} setModelName={setModelName} />
       </div>
 
       <div className="content">
-        {/* Upload Image Canvas */}
         <img
           src="#"
           ref={imageRef}
           onLoad={() => detect(imageRef.current, model, canvasRef.current)}
         />
-        {/* Upload Video Canvas */}
         <video
           autoPlay
           muted
@@ -62,7 +77,6 @@ const Home = () => {
             )
           }
         />
-        {/* Camera Canvas */}
         <video
           autoPlay
           muted
