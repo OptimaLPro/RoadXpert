@@ -7,6 +7,7 @@ import { detect, detectVideo } from "@/utils/detect";
 import useLoadModel from "@/hooks/useLoadModel";
 import { useNavigate } from "react-router";
 import { useMotionDetection } from "@/hooks/useMotionDetection";
+import MotionDebug from "@/components/MotionDebug"; // ✅ חדש
 
 const Home = () => {
   const { model, loading, setModelName } = useLoadModel("yolov11n");
@@ -19,11 +20,11 @@ const Home = () => {
   const canvasRef = useRef(null);
   const detectionActiveRef = useRef(true);
 
-  // זיהוי תנועה לפי חיישנים
-  const isMoving = useMotionDetection(0.3);
+  // תנועה - חיישנים או GPS
+  const isMoving = useMotionDetection();
 
-  // עדכון ה־ref שמפעיל או עוצר את YOLO
   useEffect(() => {
+    console.log("🚦 isMoving changed:", isMoving);
     detectionActiveRef.current = isMoving;
   }, [isMoving]);
 
@@ -36,7 +37,7 @@ const Home = () => {
 
   return (
     <div className="h-full px-[10px] relative flex flex-col justify-center items-center">
-      {/* תצוגת סטטוס תנועה */}
+      {/* תצוגת מצב תנועה */}
       <div
         className={`fixed top-4 right-4 z-50 px-4 py-2 rounded-xl text-sm font-medium shadow-lg transition-all duration-300 ${
           isMoving ? "bg-green-600 text-white" : "bg-red-600 text-white"
@@ -44,6 +45,9 @@ const Home = () => {
       >
         {isMoving ? "בתנועה" : "עצירה"}
       </div>
+
+      {/* ✅ DEBUG */}
+      <MotionDebug threshold={0.1} />
 
       <div className="flex flex-col items-center gap-3 my-8">
         <p className="text-xl">Select Model:</p>
