@@ -2,7 +2,7 @@ import React, { useRef } from "react";
 import ButtonHandler from "@/components/ui/btn-handler";
 import { Button } from "@/components/ui/button";
 import { SelectModel } from "@/components/ui/combobox";
-import Loader from "@/components/ui/Loader/Loader";
+import Loader from "../../components/ui/Loader/Loader";
 import { detect, detectVideo } from "@/utils/detect";
 import useLoadModel from "@/hooks/useLoadModel";
 import { useNavigate } from "react-router";
