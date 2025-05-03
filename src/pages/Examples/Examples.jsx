@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import ExampleItem from "./ExampleItem.jsx/ExampleItem";
 import useLoadModel from "@/hooks/useLoadModel";
-import Loader from "@/components/ui/Loader/loader";
+import Loader from "@/components/ui/Loader/Loader";
 
 const Examples = () => {
   const { model, loading } = useLoadModel("yolov11n");
