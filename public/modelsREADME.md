@@ -16,3 +16,8 @@ This project uses two main model versions, both trained on a dataset of **15,000
 - **Training:** 30 epochs
 - **Fine-tuning:** 30 epochs
 - **Summary:** This version was trained and fine-tuned for a longer period, which can improve model performance but takes more time and computational resources.
+
+### 2. `roadxpert_x1_3_web_model`
+- **Training:** 40 epochs
+- **Fine-tuning:** 40 epochs
+- **Summary:** This version was trained and fine-tuned for a longer period, which can improve model performance but takes more time and computational resources.
