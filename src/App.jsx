@@ -4,6 +4,7 @@ import PWABadge from "./PWABadge.jsx";
 import Router from "/Router.jsx";
 import { AlertsProvider } from "./context/AlertsContext.jsx";
 
+
 function App() {
   return (
     <AlertsProvider>
@@ -15,3 +16,6 @@ function App() {
 }
 
 export default App;
+//////////////
+
+
