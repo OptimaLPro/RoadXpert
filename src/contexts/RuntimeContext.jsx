@@ -165,14 +165,18 @@ export const RuntimeProvider = ({ children }) => {
   useEffect(() => {
     const initializeBackend = async () => {
       try {
-        // Try WebAssembly first (new default)
-        const wasmBackend = await import('@tensorflow/tfjs-backend-wasm');
-        const wasmBasePath = window.location.origin + '/node_modules/@tensorflow/tfjs-backend-wasm/dist/';
-        wasmBackend.setWasmPaths({
-          'tfjs-backend-wasm.wasm': wasmBasePath + 'tfjs-backend-wasm.wasm',
-          'tfjs-backend-wasm-simd.wasm': wasmBasePath + 'tfjs-backend-wasm-simd.wasm',
-          'tfjs-backend-wasm-threaded-simd.wasm': wasmBasePath + 'tfjs-backend-wasm-threaded-simd.wasm'
-        });
+              // Try WebAssembly first (new default)
+      const wasmBackend = await import('@tensorflow/tfjs-backend-wasm');
+      
+      // Fix: Use the correct path for production deployment
+      // In production, WASM files are copied to the root directory by viteStaticCopy
+      const wasmBasePath = window.location.origin + '/';
+      
+      wasmBackend.setWasmPaths({
+        'tfjs-backend-wasm.wasm': wasmBasePath + 'tfjs-backend-wasm.wasm',
+        'tfjs-backend-wasm-simd.wasm': wasmBasePath + 'tfjs-backend-wasm-simd.wasm',
+        'tfjs-backend-wasm-threaded-simd.wasm': wasmBasePath + 'tfjs-backend-wasm-threaded-simd.wasm'
+      });
         
         await tf.setBackend('wasm');
         await tf.ready();
