@@ -43,7 +43,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       // Performance levels mapping (matching AlertManagement.jsx)
       const performanceLevels = {
         unlimited: { runtime: 'webgl', maxFps: null },
-        amazing: { runtime: 'webgl', maxFps: 15 }, // Always 15 FPS for Amazing mode
+        amazing: { runtime: 'webgl', maxFps: 10 }, // Always 10 FPS for Amazing mode
         normal: { runtime: 'wasm', maxFps: null }
       };
       
@@ -133,15 +133,15 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   // Force re-render when camera view mode changes or video dimensions change
   useEffect(() => {
     const handleResize = () => {
-      // Force a re-render to recalculate canvas styles
-      if (WebcamRef.current && cameraViewMode === 'cover') {
+      // Force a re-render to recalculate canvas styles for any mode
+      if (WebcamRef.current) {
         const newStyles = getCanvasStyles();
         Object.assign(WebcamRef.current.style, newStyles);
       }
     };
 
     const handleVideoResize = () => {
-      if (cameraRef.current && WebcamRef.current && cameraViewMode === 'cover') {
+      if (cameraRef.current && WebcamRef.current) {
         // Wait a bit for video dimensions to be available
         setTimeout(() => {
           const newStyles = getCanvasStyles();
@@ -168,6 +168,17 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     };
   }, [cameraViewMode]);
 
+  // Force canvas style recalculation when camera view mode changes
+  useEffect(() => {
+    if (WebcamRef.current && cameraRef.current) {
+      // Wait a bit to ensure video is properly rendered in new mode
+      setTimeout(() => {
+        const newStyles = getCanvasStyles();
+        Object.assign(WebcamRef.current.style, newStyles);
+      }, 150);
+    }
+  }, [cameraViewMode]);
+
   // Get video and canvas styles based on view mode
   const getVideoStyles = () => {
     const baseStyles = {
@@ -179,7 +190,6 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       return {
         ...baseStyles,
         width: "100%",
-        height: "100%",
         objectFit: "contain",
       };
     } else {
@@ -193,69 +203,51 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   };
 
   const getCanvasStyles = () => {
-    if (cameraViewMode === 'contain') {
+    // Get video and screen dimensions
+    const video = cameraRef.current;
+    const containerWidth = window.innerWidth;
+    const containerHeight = window.innerHeight;
+
+    // Fallback if video is not ready, returning only positioning styles
+    if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
       return {
         position: "absolute",
         top: "50%",
         left: "50%",
         transform: "translate(-50%, -50%)",
-        maxWidth: "100%",
-        maxHeight: "100%",
-        width: "auto",
-        height: "auto",
-        pointerEvents: "none",
-      };
-    } else {
-      // For cover mode, we need to calculate the proper canvas dimensions
-      // to match the video's visible area after cropping
-      const video = cameraRef.current;
-      if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
-        // Fallback if video dimensions aren't available yet
-        return {
-          position: "absolute",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: "100%",
-          pointerEvents: "none",
-        };
-      }
-
-      // Get the container dimensions (screen dimensions)
-      const containerWidth = window.innerWidth;
-      const containerHeight = window.innerHeight;
-      
-      // Calculate video aspect ratio
-      const videoAspectRatio = video.videoWidth / video.videoHeight;
-      const containerAspectRatio = containerWidth / containerHeight;
-      
-      let canvasWidth, canvasHeight, canvasLeft, canvasTop;
-      
-      if (videoAspectRatio > containerAspectRatio) {
-        // Video is wider than container - video will be cropped horizontally
-        // Canvas should match the container height and be centered horizontally
-        canvasHeight = containerHeight;
-        canvasWidth = containerHeight * videoAspectRatio;
-        canvasLeft = (containerWidth - canvasWidth) / 2;
-        canvasTop = 0;
-      } else {
-        // Video is taller than container - video will be cropped vertically
-        // Canvas should match the container width and be centered vertically
-        canvasWidth = containerWidth;
-        canvasHeight = containerWidth / videoAspectRatio;
-        canvasLeft = 0;
-        canvasTop = (containerHeight - canvasHeight) / 2;
-      }
-
-      return {
-        position: "absolute",
-        left: `${canvasLeft}px`,
-        top: `${canvasTop}px`,
-        width: `${canvasWidth}px`,
-        height: `${canvasHeight}px`,
         pointerEvents: "none",
       };
     }
+
+
+    if (cameraViewMode === 'contain') {
+        // 2. Get the max video dimension
+        const maxVideoDimension = Math.max(video.clientWidth, video.clientHeight);
+    
+        // 3. Cap it at the screen height to get the final size
+        const canvasSize = Math.min(maxVideoDimension, containerHeight);
+    
+        // --- Return the final, clean styles ---
+        return {
+          position: "absolute",
+          top: "50%",
+          left: "50%",
+          transform: "translate(-50%, -50%)",
+          width: `${canvasSize}px`,
+          height: `${canvasSize}px`,
+          pointerEvents: "none",
+        };
+    }else{
+      return {
+        position: "absolute",
+        top: "50%",
+        left: "50%",
+        height: "100%",
+        transform: "translate(-50%, -50%)",
+        pointerEvents: "none",
+      };
+    }
+
   };
 
   return (
@@ -278,7 +270,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
           <canvas
             ref={WebcamRef}
             width={model.inputShape[1]}
-            height={model.inputShape[2]}
+            height={model.inputShape[2]}  
             style={getCanvasStyles()}
           />
         </div>

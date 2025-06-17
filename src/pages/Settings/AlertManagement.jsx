@@ -168,15 +168,15 @@ export default function AlertManagement() {
         runtime: "webgl",
         label: "Amazing",
         description:
-          "High-speed GPU processing with 15 FPS limit for battery efficiency",
+          "High-speed GPU processing with 10 FPS limit for battery efficiency",
         details:
-          "WebGL backend with GPU acceleration - fastest inference speed with consistent 15 FPS limit",
+          "WebGL backend with GPU acceleration - fastest inference speed with consistent 10 FPS limit",
         icon: Zap,
         color: "text-green-600",
         bgColor: "bg-green-50",
         borderColor: "border-green-200",
         disabled: false,
-        maxFps: 15, // Always 15 FPS limit for Amazing mode
+        maxFps: 10, // Always 10 FPS limit for Amazing mode
       },
       normal: {
         runtime: "wasm",
@@ -399,7 +399,13 @@ export default function AlertManagement() {
   }, []);
 
   return (
-    <div className="min-h-screen relative overflow-hidden" style={{ background: 'none' }}>
+    <div className="min-h-screen relative overflow-hidden" style={{ 
+      background: 'none',
+      paddingTop: 'env(safe-area-inset-top)',
+      paddingLeft: 'env(safe-area-inset-left)',
+      paddingRight: 'env(safe-area-inset-right)',
+      paddingBottom: 'env(safe-area-inset-bottom)'
+    }}>
       {/* ELEGANT 2-COLOR GRADIENT - Expanded White Center */}
       <div 
         className="fixed inset-0"

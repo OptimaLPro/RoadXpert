@@ -38,7 +38,7 @@ const CameraView = () => {
   const detectionActiveRef = useRef(true);
 
   return (
-    <div className="h-full relative flex flex-col justify-center items-center">
+    <div className="h-screen relative flex flex-col justify-center items-center">
       {loading.loading ? (
         <AuroraBackground>
           <div className="flex items-center justify-center h-full">
@@ -57,46 +57,6 @@ const CameraView = () => {
             {/* Optional: Subtle animated blobs for more dynamic feel */}
             <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-900/10 rounded-full blur-3xl animate-pulse"></div>
             <div className="absolute bottom-1/3 right-1/4 w-80 h-80 bg-purple-900/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
-          </div>
-
-          <div className="content relative z-10">
-            {/* Camera Canvas
-            <video
-              autoPlay
-              muted
-              playsInline
-              webkit-playsinline="true"
-              style={{
-                width: "100%",
-                height: "auto",
-                objectFit: "cover",
-                pointerEvents: "none",
-              }}
-              ref={cameraRef}
-              onPlay={() =>
-                detectVideo(
-                  cameraRef.current,
-                  model,
-                  canvasRef.current,
-                  detectionActiveRef,
-                  null,
-                  alertFunctions
-                )
-              }
-            />
-            <canvas
-              ref={canvasRef}
-              width={model.inputShape[1]}
-              height={model.inputShape[2]}
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                width: "100%",
-                height: "100%",
-                pointerEvents: "none",
-              }}
-            /> */}
           </div>
 
           <WebcamDialog

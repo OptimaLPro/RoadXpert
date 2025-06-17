@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 
 const StartDriving = () => {
   return (
-    <div className="">
+    <div className="browser-transparent fullscreen-ready full-viewport-coverage safari-transparent-statusbar">
       <AuroraBackground>
         <div className="flex flex-col gap-20 items-center justify-center h-[100dvh]">
           <div>

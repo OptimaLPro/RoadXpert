@@ -49,7 +49,7 @@ const Home = () => {
       // Performance levels mapping (matching AlertManagement.jsx)
       const performanceLevels = {
         unlimited: { runtime: 'webgl', maxFps: null },
-        amazing: { runtime: 'webgl', maxFps: 15 }, // Always 15 FPS for Amazing mode
+        amazing: { runtime: 'webgl', maxFps: 10 }, // Always 10 FPS for Amazing mode
         normal: { runtime: 'wasm', maxFps: null }
       };
       

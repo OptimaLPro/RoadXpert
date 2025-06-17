@@ -181,4 +181,72 @@
   .scrollbar-hidden::-webkit-scrollbar {
     display: none;
   }
+  
+  /* Browser UI transparency */
+  .browser-transparent {
+    /* Make the page blend with browser UI */
+    background: transparent !important;
+  }
+  
+  /* Fullscreen optimizations */
+  .fullscreen-ready {
+    /* Remove any default margins/padding that might interfere */
+    margin: 0 !important;
+    padding: 0 !important;
+    /* Extend content to edges */
+    width: 100vw;
+    height: 100vh;
+    /* Smooth transitions for fullscreen toggle */
+    transition: all 0.3s ease;
+  }
+  
+  /* Browser-specific UI hiding */
+  @supports (-webkit-touch-callout: none) {
+    /* Safari specific - minimal UI on scroll */
+    .minimal-ui {
+      /* Let content scroll to hide Safari UI */
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+  }
+}
+
+/* Root element styling for browser transparency */
+html, body, #root {
+  background: transparent !important;
+  margin: 0;
+  padding: 0;
+  /* Prevent any white flash */
+  background-color: rgba(0, 0, 0, 0) !important;
+}
+
+/* iPhone Status Bar Transparency Support */
+@supports (padding: max(0px)) {
+  /* For iPhone with transparent status bar */
+  .ios-status-bar-transparent {
+    /* Extend content behind status bar */
+    padding-top: env(safe-area-inset-top);
+    /* Ensure content doesn't hide behind status bar */
+    box-sizing: border-box;
+  }
+  
+  /* Full viewport coverage for transparent status bar */
+  .full-viewport-coverage {
+    /* Use full viewport including status bar area */
+    height: 100vh;
+    width: 100vw;
+    /* Extend to screen edges */
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* Safari-specific transparent status bar */
+@supports (-webkit-touch-callout: none) {
+  .safari-transparent-statusbar {
+    /* Allow content to flow behind status bar */
+    -webkit-overflow-scrolling: touch;
+    /* Prevent status bar color change on scroll */
+    overflow-anchor: none;
+  }
 }

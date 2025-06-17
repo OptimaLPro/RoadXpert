@@ -7,8 +7,10 @@ const SettingsHeader = ({ onClose }) => {
     <div className="relative w-full">
       <Link to="/camera">
         <button
-          className="fixed p-1 sm:p-[2px] rounded-full top-4 right-4 focus:outline-none z-[9999] touch-manipulation transition-all duration-300 border-2"
+          className="fixed p-1 sm:p-[2px] rounded-full focus:outline-none z-[9999] touch-manipulation transition-all duration-300 border-2"
           style={{
+            top: `calc(1rem + env(safe-area-inset-top))`,
+            right: `calc(1rem + env(safe-area-inset-right))`,
             backdropFilter: 'blur(20px)',
             background: 'rgba(255, 255, 255, 0.4)',
             borderColor: 'rgba(255, 255, 255, 0.5)',

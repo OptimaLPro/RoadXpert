@@ -91,9 +91,9 @@ function renderROIs(
     if (!roi || !roi.points || roi.points.length < 3) return;
 
     ctx.save();
-    ctx.strokeStyle = "blue";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([5, 3]);
+    
+    // Fill ROI area with transparent white
+    ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
     ctx.beginPath();
     const pts = roi.points;
     ctx.moveTo(pts[0].x, pts[0].y);
@@ -101,12 +101,49 @@ function renderROIs(
       ctx.lineTo(pts[i].x, pts[i].y);
     }
     ctx.closePath();
+    ctx.fill();
+    
+    // Draw bold white border (no dashes)
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.4)";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([]); // No dashes - solid line
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      ctx.lineTo(pts[i].x, pts[i].y);
+    }
+    ctx.closePath();
     ctx.stroke();
 
-    ctx.setLineDash([]);
-    ctx.fillStyle = "blue";
-    ctx.font = "16px Arial";
-    ctx.fillText(roiType, pts[0].x + 5, pts[0].y + 20);
+    // Calculate center position for ROI label
+    const minX = Math.min(...pts.map(p => p.x));
+    const maxX = Math.max(...pts.map(p => p.x));
+    const minY = Math.min(...pts.map(p => p.y));
+    const maxY = Math.max(...pts.map(p => p.y));
+    const centerX = (minX + maxX) / 2;
+    
+    // Draw ROI label with white text and semi-transparent background
+    ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+    ctx.font = "bold 12px Arial";
+    const textMetrics = ctx.measureText(roiType);
+    const textWidth = textMetrics.width;
+    const textHeight = 16;
+    
+    // Position based on ROI type
+    let bgY, textY;
+    if (roiType === "topScreen") {
+      // Bottom middle for topScreen
+      bgY = maxY - textHeight - 5;
+      textY = bgY + 3; // Position text inside the background rectangle
+    } else {
+      // Top middle for other ROIs
+      bgY = minY + 5;
+      textY = bgY + 3; // Position text inside the background rectangle
+    }
+    
+    // Center the text horizontally (no background)
+    ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+    ctx.fillText(roiType, centerX - textWidth / 2, textY);
     ctx.restore();
   });
 }

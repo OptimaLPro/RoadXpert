@@ -5,7 +5,7 @@ const Settings = () => {
   return (
     <>
       <div 
-        className="h-screen overflow-y-auto" 
+        className="h-screen overflow-y-auto browser-transparent minimal-ui safari-transparent-statusbar" 
         style={{ 
           background: 'none',
           backgroundColor: 'transparent'
