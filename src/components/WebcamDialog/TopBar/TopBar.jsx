@@ -2,6 +2,7 @@ import { Settings, Maximize2, Minimize2 } from "lucide-react";
 import React from "react";
 import { Link } from "react-router";
 import GlassContainer from "@/components/ui/GlassContainer";
+import logo from "@/assets/logo.png";
 
 const TopBar = ({ cameraViewMode, onCameraViewToggle }) => {
   return (
@@ -11,7 +12,7 @@ const TopBar = ({ cameraViewMode, onCameraViewToggle }) => {
         <div 
           className="fixed z-40 left-1/2 transform -translate-x-1/2 w-4/5 h-14 rounded-full opacity-50"
           style={{
-            top: `calc(16px + env(safe-area-inset-top))`,
+            top: `calc(32px + env(safe-area-inset-top))`,
             background: 'linear-gradient(-45deg, #f4c2a1, #f2b3d1, #a1c4fd, #b8e6d3)',
             backgroundSize: '400% 400%',
             animation: 'gradient-animation 15s ease infinite',
@@ -23,7 +24,7 @@ const TopBar = ({ cameraViewMode, onCameraViewToggle }) => {
         variant="bar"
         className="fixed top-safe z-50 left-1/2 transform -translate-x-1/2 flex items-center justify-between px-2 py-1 rounded-full w-4/5"
         style={{
-          top: `calc(16px + env(safe-area-inset-top))`,
+          top: `calc(32px + env(safe-area-inset-top))`,
           // Different glass effects based on mode
           ...(cameraViewMode === 'contain' ? {
             // For contain mode, reduce opacity to let gradient show through
@@ -39,10 +40,12 @@ const TopBar = ({ cameraViewMode, onCameraViewToggle }) => {
         glow={false}
       >
         {/* Logo/Brand */}
-        <div className="flex items-center p-2 justify-center text-2xl font-bold text-white cursor-pointer tracking-wide">
-          <span className="bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
-            RoadXpert
-          </span>
+        <div className="flex items-center p-2 justify-center cursor-pointer">
+          <img 
+            src={logo} 
+            alt="RoadXpert" 
+            className="h-6 w-auto"
+          />
         </div>
         
         {/* Controls */}
