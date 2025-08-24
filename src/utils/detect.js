@@ -44,6 +44,16 @@ const preprocess = (source, modelWidth, modelHeight) => {
   return [input, xRatio, yRatio];
 };
 
+// Performance optimization: Cache canvas context and reduce lookup calls
+let canvasContextCache = new WeakMap();
+
+const getCanvasContext = (canvasRef) => {
+  if (!canvasContextCache.has(canvasRef)) {
+    canvasContextCache.set(canvasRef, canvasRef.getContext("2d"));
+  }
+  return canvasContextCache.get(canvasRef);
+};
+
 /**
  * renderROIs draws ROI polygons (from the roiMap) on the given canvas.
  * Only draws ROI areas that have at least one class with ROI enabled.
@@ -59,7 +69,7 @@ function renderROIs(
     return;
   }
 
-  const ctx = canvasRef.getContext("2d");
+  const ctx = getCanvasContext(canvasRef); // Use cached context
 
   // Cache the active ROI areas to avoid recalculating every frame
   // Only recalculate if we haven't cached this combination before
@@ -80,6 +90,9 @@ function renderROIs(
   }
 
   const activeRoiAreas = renderROIs._cache;
+
+  // Performance optimization: Batch canvas operations
+  ctx.save();
 
   // Only draw ROI areas that have at least one enabled class
   Object.entries(roiMap).forEach(([roiType, roiData]) => {
@@ -146,6 +159,8 @@ function renderROIs(
     ctx.fillText(roiType, centerX - textWidth / 2, textY);
     ctx.restore();
   });
+
+  ctx.restore();
 }
 
 /**
@@ -189,8 +204,6 @@ export const detect = async (
 
     const inferenceTime = (inferenceEndTime - inferenceStartTime).toFixed(2);
 
-    // Detection logging removed for cleaner console output
-
     const transRes = res.transpose([0, 2, 1]);
     const boxes = tf.tidy(() => {
       const w = transRes.slice([0, 0, 2], [-1, -1, 1]);
@@ -220,8 +233,11 @@ export const detect = async (
     const scores_data = scores.gather(nms, 0).dataSync();
     const classes_data = classes.gather(nms, 0).dataSync();
 
-    const ctx = canvasRef.getContext("2d");
-    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); // נקה את הקנבס
+    const ctx = getCanvasContext(canvasRef); // Use cached context
+    
+    // Performance optimization: Single clear operation
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    
     // 2) overlay ROIs
     renderROIs(
       canvasRef,
@@ -257,13 +273,19 @@ export const detect = async (
       );
     }
 
-    // clean up
-    tf.dispose([res, transRes, boxes, scores, classes, nms]);
+    // Clean up tensors
+    input.dispose();
+    res.dispose();
+    transRes.dispose();
+    boxes.dispose();
+    scores.dispose();
+    classes.dispose();
+    nms.dispose();
   } catch (error) {
-    console.error("Error during detection:", error);
+    console.error("Detection error:", error);
   } finally {
-    callback();
     tf.engine().endScope();
+    callback();
   }
 };
 

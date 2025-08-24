@@ -14,8 +14,8 @@ export default defineConfig({
       registerType: "prompt",
       injectRegister: false,
       pwaAssets: {
-        disabled: false,
-        config: true,
+        disabled: true,
+        config: false,
       },
       manifest: {
         name: "RoadXpert",

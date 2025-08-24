@@ -1,8 +1,5 @@
-import React, { createContext, useState, useCallback, useEffect } from "react";
-import {
-  setFocusDuration as updateTimeoutManagerFocusDuration,
-  setGlobalAlertTimeout,
-} from "@/alerts/timeoutManager";
+import React, { createContext, useState, useCallback, useEffect, useMemo } from "react";
+import { setFocusDuration as updateTimeoutManagerFocusDuration, setGlobalAlertTimeout } from "@/alerts/timeoutManager";
 import { useLocation } from "@/contexts/LocationContext";
 
 // Detection classes data
@@ -539,66 +536,93 @@ export const AlertsProvider = ({ children }) => {
     return detectionClasses.filter((cls) => getActiveAlertsCount(cls.id) > 0)
       .length;
   }, [getActiveAlertsCount]);
+  
+const value = useMemo(() => ({
+    // Data
+    detectionClasses,
+    alertTypes,
 
+    voiceModes,
+    setVoiceMode,
+
+    // State
+    regionOfInterest,
+    setRegionOfInterest,
+    alerts,
+    setAlerts,
+    isUserOnMove,       // kept for UI toggles; not used by detection path
+    setIsUserOnMove,    // ^
+    sensitivity,
+    setSensitivity,
+    focusDuration,
+    setFocusDuration,
+    roiVisibility,
+    setRoiVisibility,
+    alertTimeout,
+    setAlertTimeout,
+
+    // Checkers used by detection (stable)
+    isUserEnabledForBox,
+    isUserEnabledForFocus,
+    isUserEnabledForVoice,
+    isUserEnabledForVoiceDropDown,
+    isUserEnabledForRoi,
+    getUserOnMove,
+
+    // Legacy setters / ROI management / Alert management
+    setBoxEnabled,
+    setFocusEnabled,
+    setVoiceEnabled,
+    setRoiEnabled,
+    handleRegionToggle,
+    toggleAllRegions,
+  handleAlertToggle,
+
+    // Helpers
+    getActiveAlertsCount,
+    getTotalActiveAlertsCount,
+    getRoiEnabledCount,
+    getConfiguredClassesCount,
+    getClassIdFromHebrew,
+    getClassIdFromEnglish,
+    getClassIdFromName,
+    getEnglishFromClassId,
+    getHebrewFromClassId,
+  }), [
+    voiceModes,
+    regionOfInterest,
+    alerts,
+    isUserOnMove,
+    sensitivity,
+    focusDuration,
+    roiVisibility,
+    alertTimeout,
+    // functions
+    isUserEnabledForBox,
+    isUserEnabledForFocus,
+    isUserEnabledForVoice,
+    isUserEnabledForVoiceDropDown,
+    isUserEnabledForRoi,
+    getUserOnMove,
+    setBoxEnabled,
+    setFocusEnabled,
+    setVoiceEnabled,
+    setRoiEnabled,
+    handleRegionToggle,
+    toggleAllRegions,
+  handleAlertToggle,
+    getActiveAlertsCount,
+    getTotalActiveAlertsCount,
+    getRoiEnabledCount,
+    getConfiguredClassesCount,
+    getClassIdFromHebrew,
+    getClassIdFromEnglish,
+    getClassIdFromName,
+    getEnglishFromClassId,
+    getHebrewFromClassId,
+  ]);
   return (
-    <AlertsContext.Provider
-      value={{
-        // Data
-        detectionClasses,
-        alertTypes,
-
-        voiceModes,
-        setVoiceMode,
-
-        // State
-        regionOfInterest,
-        setRegionOfInterest,
-        alerts,
-        setAlerts,
-        isUserOnMove,
-        setIsUserOnMove,
-        sensitivity,
-        setSensitivity,
-        focusDuration,
-        setFocusDuration,
-        roiVisibility,
-        setRoiVisibility,
-        alertTimeout,
-        setAlertTimeout,
-
-        // Alert enablement checkers (for render functions)
-        isUserEnabledForBox,
-        isUserEnabledForFocus,
-        isUserEnabledForVoice,
-        isUserEnabledForVoiceDropDown,
-        isUserEnabledForRoi,
-        getUserOnMove,
-
-        // Legacy setters (for backward compatibility)
-        setBoxEnabled,
-        setFocusEnabled,
-        setVoiceEnabled,
-        setRoiEnabled,
-
-        // ROI management
-        handleRegionToggle,
-        toggleAllRegions,
-
-        // Alert management
-        handleAlertToggle,
-
-        // Helpers
-        getActiveAlertsCount,
-        getTotalActiveAlertsCount,
-        getRoiEnabledCount,
-        getConfiguredClassesCount,
-        getClassIdFromHebrew,
-        getClassIdFromEnglish,
-        getClassIdFromName,
-        getEnglishFromClassId,
-        getHebrewFromClassId,
-      }}
-    >
+    <AlertsContext.Provider value={value}>
       {children}
     </AlertsContext.Provider>
   );

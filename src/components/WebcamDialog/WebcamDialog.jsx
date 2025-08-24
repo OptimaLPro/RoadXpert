@@ -1,21 +1,24 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { Webcam } from "@/utils/webcam";
 import { detectVideo } from "@/utils/detect";
 import { useAlerts } from "@/hooks/useAlerts.js";
 import { useRuntime } from "@/contexts/RuntimeContext";
-import { useLocation } from "@/contexts/LocationContext";
 import TopBar from "./TopBar/TopBar";
 import ButtomBar from "./BottomBar/BottomBar";
-import * as tf from "@tensorflow/tfjs";
 
 const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   const [open, setOpen] = useState(true);
   const [cameraViewMode, setCameraViewMode] = useState('contain'); // 'contain' or 'cover'
-  const webcam = new Webcam();
+  
+  const webcamRef = useRef(new Webcam());
   const WebcamRef = useRef(null);
   const detectionActiveRef = useRef(true);
+  
   const { runtime } = useRuntime(); // Get runtime context
-  const { isMovementTrackingEnabled, isUserOnMove } = useLocation(); // Get movement state
+  
+  // Performance optimization: Reduce canvas update frequency
+  const lastUpdateRef = useRef(0);
+  const updateThrottleRef = useRef(null);
 
   // Get alert functions from context
   const {
@@ -30,13 +33,13 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     getClassIdFromName
   } = useAlerts();
   
-  // Mobile detection for FPS limiting
-  const isTouchDevice = () => {
+  // Mobile detection for FPS limiting - memoized
+  const isTouchDevice = useMemo(() => {
     return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0;
-  };
+  }, []);
 
-  // Get current performance level and FPS limit
-  const getCurrentFpsLimit = () => {
+  // Get current performance level and FPS limit - memoized and cached
+  const getCurrentFpsLimit = useCallback(() => {
     try {
       const savedPerformanceLevel = localStorage.getItem('modelPerformanceLevel') || 'normal';
       
@@ -55,20 +58,20 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       console.warn('Error getting FPS limit:', error);
       return null;
     }
-  };
+  }, []);
 
-  // Create alert functions object to pass to detect functions
-  const alertFunctions = {
+  // Create alert functions object - memoized to prevent re-creation
+  const alertFunctions = useMemo(() => ({
     isUserEnabledForBox,
     isUserEnabledForFocus,
     isUserEnabledForVoice,
     isUserEnabledForRoi,
     getUserOnMove,
     roiVisibility
-  };
+  }), [isUserEnabledForBox, isUserEnabledForFocus, isUserEnabledForVoice, isUserEnabledForRoi, getUserOnMove, roiVisibility]);
 
-  // Function to restart detection
-  const restartDetection = () => {
+  // Function to restart detection - memoized
+  const restartDetection = useCallback(() => {
     if (cameraRef.current && !cameraRef.current.paused && !cameraRef.current.ended) {
       const maxFps = getCurrentFpsLimit();
       detectVideo(
@@ -76,40 +79,31 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         model,
         WebcamRef.current,
         detectionActiveRef,
-        (fps) => {
-          // Safe FPS callback that checks if the global function exists
-          if (window.updateVideoFps && typeof window.updateVideoFps === 'function') {
-            window.updateVideoFps(fps);
-          }
-        },
+        (fps) => window.updateVideoFps?.(fps),
         alertFunctions,
         sensitivity,
-        maxFps, // Add FPS limiting
-        voiceModes, // Pass voice modes
-        getClassIdFromName // Pass getClassIdFromName function
+        maxFps,
+        voiceModes, 
+        getClassIdFromName 
       );
     }
-  };
+  }, [cameraRef, model, alertFunctions, sensitivity, voiceModes, getClassIdFromName, getCurrentFpsLimit]);
 
-  // Handle camera view mode toggle
-  const handleCameraViewToggle = () => {
+  // Handle camera view mode toggle - memoized
+  const handleCameraViewToggle = useCallback(() => {
     setCameraViewMode(prevMode => prevMode === 'contain' ? 'cover' : 'contain');
-  };
+  }, []);
 
   useEffect(() => {
-    if (open) {
-      const timer = setTimeout(() => {
-        if (cameraRef.current) {
-          webcam.open(cameraRef.current);
-        }
-      }, 100);
-      return () => clearTimeout(timer);
-    } else {
-      if (cameraRef.current) {
-        webcam.close(cameraRef.current);
-      }
+    if (!open) {
+      cameraRef.current && webcamRef.current.close(cameraRef.current);
+      return;
     }
-  }, [open, cameraRef, webcam]);
+    const t = setTimeout(() => {
+      cameraRef.current && webcamRef.current.open(cameraRef.current);
+    }, 100);
+    return () => clearTimeout(t);
+  }, [open, cameraRef]);
 
   // Restart detection when model/runtime changes
   useEffect(() => {
@@ -155,12 +149,17 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     
     // Listen for video metadata loaded (when video dimensions become available)
     if (cameraRef.current) {
-      cameraRef.current.addEventListener('loadedmetadata', handleVideoResize);
-      cameraRef.current.addEventListener('resize', handleVideoResize);
+      cameraRef.current.addEventListener('loadedmetadata', handleVideoReady);
+      cameraRef.current.addEventListener('canplay', handleVideoReady);
+      cameraRef.current.addEventListener('playing', handleVideoReady);
     }
 
+    // Cleanup
     return () => {
-      window.removeEventListener('resize', handleResize);
+      clearInterval(interval);
+      if (updateThrottleRef.current) {
+        clearTimeout(updateThrottleRef.current);
+      }
       if (cameraRef.current) {
         cameraRef.current.removeEventListener('loadedmetadata', handleVideoResize);
         cameraRef.current.removeEventListener('resize', handleVideoResize);
@@ -179,12 +178,15 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     }
   }, [cameraViewMode]);
 
-  // Get video and canvas styles based on view mode
-  const getVideoStyles = () => {
-    const baseStyles = {
-      pointerEvents: "none",
-      backgroundColor: "transparent",
-    };
+  // Optimized canvas styles calculation
+  const getCanvasStyles = useCallback(() => {
+    const video = cameraRef.current;
+    
+    // PWA-friendly video ready detection
+    const isVideoReady = video && 
+                        video.videoWidth > 0 && 
+                        video.videoHeight > 0 && 
+                        (video.readyState >= 1 || video.currentTime > 0);
 
     if (cameraViewMode === 'contain') {
       return {
@@ -216,6 +218,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         left: "50%",
         transform: "translate(-50%, -50%)",
         pointerEvents: "none",
+        display: "block",
       };
     }
 
@@ -245,6 +248,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         height: "100%",
         transform: "translate(-50%, -50%)",
         pointerEvents: "none",
+        display: "block",
       };
     }
 
@@ -252,20 +256,20 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
 
   return (
     <>
-      <div className="flex flex-col h-screen relative">
+      <div className="relative flex flex-col h-screen">
         <TopBar 
           cameraViewMode={cameraViewMode}
           onCameraViewToggle={handleCameraViewToggle}
         />
-        <div className={`flex-1 relative ${cameraViewMode === 'contain' ? 'flex items-center justify-center' : ''}`}>
+        <div className={containerClass}>
           <video
             autoPlay
             muted
             playsInline
             webkit-playsinline="true"
-            style={getVideoStyles()}
+            style={videoStyles}
             ref={cameraRef}
-            onPlay={() => restartDetection()}
+            onPlay={restartDetection}
           />
           <canvas
             ref={WebcamRef}
@@ -280,4 +284,4 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   );
 };
 
-export default WebcamDialog;
+export default React.memo(WebcamDialog);

@@ -10,10 +10,10 @@ function App() {
     <>
       <RuntimeProvider>
         <LocationProvider>
-      <AlertsProvider>
-        <Router />
-        <PWABadge />
-      </AlertsProvider>
+          <AlertsProvider>
+            <Router />
+            <PWABadge />
+          </AlertsProvider>
         </LocationProvider>
       </RuntimeProvider>
     </>

@@ -33,3 +33,4 @@ export class Webcam {
     // else alert("Please open Webcam first!");
   };
 }
+//

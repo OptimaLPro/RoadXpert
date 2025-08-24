@@ -65,11 +65,7 @@ export default function AlertManagement() {
     getTotalActiveAlertsCount,
     getRoiEnabledCount,
     getConfiguredClassesCount,
-    isUserEnabledForBox,
-    isUserEnabledForFocus,
-    isUserEnabledForVoice,
     isUserEnabledForVoiceDropDown,
-    isUserEnabledForRoi,
     sensitivity,
     setSensitivity,
     focusDuration,
@@ -78,32 +74,9 @@ export default function AlertManagement() {
     setRoiVisibility,
     alertTimeout,
     setAlertTimeout,
-    isBoxEnabled,
-    isVoiceEnabled,
-    isFocusEnabled,
-    toggleBoxForAll,
-    toggleVoiceForAll,
-    toggleFocusForAll,
-    toggleBoxForClass,
-    toggleVoiceForClass,
-    toggleFocusForClass,
-    toggleRegionForClass,
   } = useAlerts();
 
-  const { runtime, switchRuntime, isChangingBackend, getRuntimeLabel } =
-    useRuntime();
-
-  // Location context for GPS tracking and movement detection
-  const {
-    isMovementTrackingEnabled,
-    currentSpeed,
-    isUserOnMove,
-    locationError,
-    gpsAccuracy,
-    isIncognitoMode,
-    toggleMovementTracking,
-    speedThreshold,
-  } = useLocation();
+  const { runtime, switchRuntime} = useRuntime();
 
   // Collapsible sections state
   const [collapsedSections, setCollapsedSections] = useState({
@@ -123,14 +96,6 @@ export default function AlertManagement() {
       [sectionKey]: !prev[sectionKey],
     }));
   };
-
-  // Mobile tooltip state for sensitivity slider
-  const [showMobileTooltip, setShowMobileTooltip] = useState(false);
-
-  // Model Performance state - maps performance levels to runtime backends
-  const [modelPerformance, setModelPerformance] = useState("normal"); // Default to normal (WebAssembly)
-  const [memoryInfo, setMemoryInfo] = useState(null);
-  const [backendInfo, setBackendInfo] = useState(null);
   const [isInitialized, setIsInitialized] = useState(false); // Track if we've initialized
   const [performanceData, setPerformanceData] = useState({
     fps: 0,
@@ -138,15 +103,6 @@ export default function AlertManagement() {
     inferenceTime: 0,
     isActive: false,
   });
-
-  // Better mobile detection function
-  const isTouchDevice = () => {
-    return (
-      "ontouchstart" in window ||
-      navigator.maxTouchPoints > 0 ||
-      navigator.msMaxTouchPoints > 0
-    );
-  };
 
   // Performance level mapping - using useMemo to avoid initialization order issues
   const performanceLevels = useMemo(
@@ -339,59 +295,6 @@ export default function AlertManagement() {
     initializePerformanceLevel();
   }, [runtime, isInitialized, performanceLevels, switchRuntime]);
 
-  // Handle performance level change
-  const handlePerformanceChange = async (newPerformance) => {
-    const targetRuntime = performanceLevels[newPerformance].runtime;
-
-    setModelPerformance(newPerformance);
-
-    // Save the performance level selection to localStorage
-    localStorage.setItem("modelPerformanceLevel", newPerformance);
-
-    if (targetRuntime !== runtime) {
-      await switchRuntime(targetRuntime);
-    }
-  };
-
-  // Helper function to get readable runtime label
-  const getBackendLabel = (runtime) => {
-    switch (runtime) {
-      case "webgl":
-        return "WebGL (GPU)";
-      case "wasm":
-        return "WebAssembly (CPU)";
-      case "cpu":
-        return "CPU (Fallback)";
-      default:
-        return runtime || "Loading...";
-    }
-  };
-
-  // Helper function to check if an alert type is enabled for a class
-  const isAlertEnabled = (detectionClass, alertType) => {
-    const alertKey = `${detectionClass.id}-${alertType.id}`;
-    const isEnabled = alerts[alertKey] === true;
-
-    return isEnabled;
-  };
-
-  // Helper function to get ROI area label for a detection class
-  const getRoiAreaForClass = (detectionClass) => {
-    // Try both English and Hebrew names to find the ROI area
-    const englishName = detectionClass.englishName;
-    const hebrewName = detectionClass.hebrewName;
-
-    const roiType =
-      classToRoiTypeMap[englishName] || classToRoiTypeMap[hebrewName];
-
-    if (roiType === "topScreen") {
-      return " (top screen)";
-    } else if (roiType === "pathway") {
-      return " (path)";
-    }
-
-    return ""; // Return empty string if no mapping found
-  };
 
   // Effect to stop all detection when the component mounts
   useEffect(() => {

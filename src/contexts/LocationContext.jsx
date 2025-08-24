@@ -1,12 +1,10 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 
 const LocationContext = createContext();
 
 export const useLocation = () => {
   const context = useContext(LocationContext);
-  if (!context) {
-    throw new Error('useLocation must be used within a LocationProvider');
-  }
+  if (!context) throw new Error('useLocation must be used within a LocationProvider');
   return context;
 };
 
@@ -18,6 +16,11 @@ export const LocationProvider = ({ children }) => {
   const [locationError, setLocationError] = useState(null);
   const [gpsAccuracy, setGpsAccuracy] = useState(null);
   const [isIncognitoMode, setIsIncognitoMode] = useState(false);
+  // Refs (crucial: these let us expose stable getters without forcing re-renders)
+  const isUserOnMoveRef = useRef(false);
+  const isMovementTrackingEnabledRef = useRef(true);
+  useEffect(() => { isUserOnMoveRef.current = isUserOnMove; }, [isUserOnMove]);
+  useEffect(() => { isMovementTrackingEnabledRef.current = isMovementTrackingEnabled; }, [isMovementTrackingEnabled]);
 
   // Performance optimization refs
   const watchIdRef = useRef(null);
@@ -174,6 +177,7 @@ export const LocationProvider = ({ children }) => {
 
   // GPS position handler with accuracy filtering
   const handlePositionUpdate = useCallback((position) => {
+    
     const now = Date.now();
     
     // Throttle updates to prevent excessive re-renders
@@ -621,14 +625,7 @@ export const LocationProvider = ({ children }) => {
   const toggleMovementTracking = useCallback((enabled) => {
     setIsMovementTrackingEnabled(enabled);
     localStorage.setItem('movementTrackingEnabled', enabled.toString());
-    
-    if (enabled) {
-      startLocationTracking();
-    } else {
-      stopLocationTracking();
-    }
-    
-
+    // you already start/stop tracking elsewhere
   }, []);
 
   // Effect to manage location tracking based on settings
@@ -652,10 +649,9 @@ export const LocationProvider = ({ children }) => {
 
   // Get user on move status (used by alerts)
   const getUserOnMove = useCallback(() => {
-    // If movement tracking is disabled, always return true (don't block alerts)
-    // If movement tracking is enabled, return actual movement status
-    return !isMovementTrackingEnabled || isUserOnMove;
-  }, [isMovementTrackingEnabled, isUserOnMove]);
+    return !isMovementTrackingEnabledRef.current || isUserOnMoveRef.current;
+  }, []);
+
 
   // Function to trigger speed chip update (used when components remount)
   const triggerSpeedChipUpdate = useCallback(() => {
@@ -675,22 +671,32 @@ export const LocationProvider = ({ children }) => {
     };
   }, [triggerSpeedChipUpdate]);
 
-  const value = {
-    // State
+  const value = useMemo(() => ({
+    // State (UI panels that actually display speed/accuracy can consume these)
     isMovementTrackingEnabled,
     currentSpeed,
     isUserOnMove,
     locationError,
     gpsAccuracy,
     isIncognitoMode,
-    
+
     // Actions
     toggleMovementTracking,
+
+    // Stable selector used by detection without causing re-renders
     getUserOnMove,
-    
+
     // Utils
-    speedThreshold: SPEED_THRESHOLD
-  };
+    speedThreshold: 5,
+  }), [
+    isMovementTrackingEnabled,
+    currentSpeed,
+    isUserOnMove,
+    locationError,
+    gpsAccuracy,
+    isIncognitoMode,
+    getUserOnMove,
+  ]);
 
   return (
     <LocationContext.Provider value={value}>
