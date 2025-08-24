@@ -113,46 +113,41 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         restartDetection();
       }, 200);
     }
-  }, [model.net, runtime, open, restartDetection]);
+  }, [model.net, runtime, open]);
 
-
-  // Optimized canvas positioning with throttling
-  const updateCanvasPosition = useCallback(() => {
-    if (!WebcamRef.current || !cameraRef.current) return;
-    
-    const now = Date.now();
-    // Throttle updates to max 10 FPS (100ms)
-    if (now - lastUpdateRef.current < 100) return;
-    
-    lastUpdateRef.current = now;
-    
-    const newStyles = getCanvasStyles();
-    Object.assign(WebcamRef.current.style, newStyles);
-  }, [cameraViewMode]);
-
-  // Debounced canvas update function
-  const debouncedUpdateCanvas = useCallback(() => {
-    if (updateThrottleRef.current) {
-      clearTimeout(updateThrottleRef.current);
-    }
-    updateThrottleRef.current = setTimeout(updateCanvasPosition, 50);
-  }, [updateCanvasPosition]);
-
-  // Optimized effect for canvas positioning - reduced frequency
+  // Update movement tracking state when state changes
   useEffect(() => {
-    // PWA detection - memoized
-    const isPWA = window.matchMedia('(display-mode: standalone)').matches ||
-                  window.navigator.standalone === true;
+    // Update global state for any components that need it
+    window.movementTrackingState = {
+      enabled: isMovementTrackingEnabled,
+      isMoving: isUserOnMove
+    };
+  }, [isMovementTrackingEnabled, isUserOnMove]);
 
-    // Initial update with appropriate delay
-    setTimeout(updateCanvasPosition, isPWA ? 300 : 100);
+  // Force re-render when camera view mode changes or video dimensions change
+  useEffect(() => {
+    const handleResize = () => {
+      // Force a re-render to recalculate canvas styles for any mode
+      if (WebcamRef.current) {
+        const newStyles = getCanvasStyles();
+        Object.assign(WebcamRef.current.style, newStyles);
+      }
+    };
 
-    // Reduced interval frequency - canvas updates every 500ms instead of 100-200ms
-    const interval = setInterval(updateCanvasPosition, 500);
+    const handleVideoResize = () => {
+      if (cameraRef.current && WebcamRef.current) {
+        // Wait a bit for video dimensions to be available
+        setTimeout(() => {
+          const newStyles = getCanvasStyles();
+          Object.assign(WebcamRef.current.style, newStyles);
+        }, 100);
+      }
+    };
 
-    // Simplified video event handling - only essential events
-    const handleVideoReady = debouncedUpdateCanvas;
-
+    // Listen for window resize
+    window.addEventListener('resize', handleResize);
+    
+    // Listen for video metadata loaded (when video dimensions become available)
     if (cameraRef.current) {
       cameraRef.current.addEventListener('loadedmetadata', handleVideoReady);
       cameraRef.current.addEventListener('canplay', handleVideoReady);
@@ -166,18 +161,21 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         clearTimeout(updateThrottleRef.current);
       }
       if (cameraRef.current) {
-        cameraRef.current.removeEventListener('loadedmetadata', handleVideoReady);
-        cameraRef.current.removeEventListener('canplay', handleVideoReady);
-        cameraRef.current.removeEventListener('playing', handleVideoReady);
+        cameraRef.current.removeEventListener('loadedmetadata', handleVideoResize);
+        cameraRef.current.removeEventListener('resize', handleVideoResize);
       }
     };
-  }, [cameraViewMode, open, updateCanvasPosition, debouncedUpdateCanvas, cameraRef]);
+  }, [cameraViewMode]);
 
-  const videoStyles = useMemo(() => {
-    const base = { pointerEvents: "none", backgroundColor: "transparent" };
-    return (cameraViewMode === 'contain')
-      ? { ...base, width: "100%", objectFit: "contain" }
-      : { ...base, height: "100%", width: "auto", objectFit: "cover" };
+  // Force canvas style recalculation when camera view mode changes
+  useEffect(() => {
+    if (WebcamRef.current && cameraRef.current) {
+      // Wait a bit to ensure video is properly rendered in new mode
+      setTimeout(() => {
+        const newStyles = getCanvasStyles();
+        Object.assign(WebcamRef.current.style, newStyles);
+      }, 150);
+    }
   }, [cameraViewMode]);
 
   // Optimized canvas styles calculation
@@ -190,86 +188,75 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
                         video.videoHeight > 0 && 
                         (video.readyState >= 1 || video.currentTime > 0);
 
-    if (!isVideoReady) {
-      return { 
-        display: "none", 
-        pointerEvents: "none" 
-      };
-    }
-
-    // Use cached container dimensions to avoid repeated calculations
-    const container = video.parentElement;
-    const containerWidth = container?.clientWidth || window.innerWidth;
-    const containerHeight = container?.clientHeight || window.innerHeight;
-    
     if (cameraViewMode === 'contain') {
-      // Optimized calculation for contain mode
-      try {
-        const videoRect = video.getBoundingClientRect();
-        const containerRect = container?.getBoundingClientRect();
-        
-        if (videoRect.width > 0 && containerRect) {
-          return {
-            position: "absolute",
-            left: `${videoRect.left - containerRect.left}px`,
-            top: `${videoRect.top - containerRect.top}px`,
-            width: `${videoRect.width}px`,
-            height: `${videoRect.height}px`,
-            pointerEvents: "none",
-            display: "block",
-          };
-        }
-      } catch (error) {
-        // Fallback for PWA issues
-        console.warn('getBoundingClientRect failed, using fallback');
-      }
-      
-      // Fallback calculation
       return {
-        position: "absolute",
-        left: "0px",
-        top: "0px",
-        width: `${containerWidth}px`,
-        height: `${containerHeight}px`,
-        pointerEvents: "none",
-        display: "block",
+        ...baseStyles,
+        width: "100%",
+        objectFit: "contain",
       };
     } else {
-      // Optimized cover mode calculation
-      const videoAspectRatio = video.videoWidth / video.videoHeight;
-      const containerAspectRatio = containerWidth / containerHeight;
-      
-      let width, height;
-      if (videoAspectRatio > containerAspectRatio) {
-        height = containerHeight;
-        width = height * videoAspectRatio;
-      } else {
-        width = containerWidth;
-        height = width / videoAspectRatio;
-      }
-      
+      return {
+        ...baseStyles,
+        width: "100%",
+        height: "100%",
+        objectFit: "cover",
+      };
+    }
+  };
+
+  const getCanvasStyles = () => {
+    // Get video and screen dimensions
+    const video = cameraRef.current;
+    const containerWidth = window.innerWidth;
+    const containerHeight = window.innerHeight;
+
+    // Fallback if video is not ready, returning only positioning styles
+    if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
       return {
         position: "absolute",
         top: "50%",
         left: "50%",
         transform: "translate(-50%, -50%)",
-        width: `${width}px`,
-        height: `${height}px`,
         pointerEvents: "none",
         display: "block",
       };
     }
-  }, [cameraViewMode]);
 
-  // Memoized container class to prevent re-computation
-  const containerClass = useMemo(() => 
-    `flex-1 relative ${cameraViewMode === 'contain' ? 'flex items-center justify-center' : ''}`,
-    [cameraViewMode]
-  );
+
+    if (cameraViewMode === 'contain') {
+        // 2. Get the max video dimension
+        const maxVideoDimension = Math.max(video.clientWidth, video.clientHeight);
+    
+        // 3. Cap it at the screen height to get the final size
+        const canvasSize = Math.min(maxVideoDimension, containerHeight);
+    
+        // --- Return the final, clean styles ---
+        return {
+          position: "absolute",
+          top: "50%",
+          left: "50%",
+          transform: "translate(-50%, -50%)",
+          width: `${canvasSize}px`,
+          height: `${canvasSize}px`,
+          pointerEvents: "none",
+        };
+    }else{
+      return {
+        position: "absolute",
+        top: "50%",
+        left: "50%",
+        height: "100%",
+        transform: "translate(-50%, -50%)",
+        pointerEvents: "none",
+        display: "block",
+      };
+    }
+
+  };
 
   return (
     <>
-      <div className="flex flex-col h-screen relative">
+      <div className="relative flex flex-col h-screen">
         <TopBar 
           cameraViewMode={cameraViewMode}
           onCameraViewToggle={handleCameraViewToggle}

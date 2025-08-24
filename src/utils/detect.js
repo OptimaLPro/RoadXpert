@@ -102,6 +102,8 @@ function renderROIs(
 
     const roi = roiData;
     if (!roi || !roi.points || roi.points.length < 3) return;
+
+    ctx.save();
     
     // Fill ROI area with transparent white
     ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
@@ -126,32 +128,36 @@ function renderROIs(
     ctx.closePath();
     ctx.stroke();
 
-    // Calculate center position for ROI label (optimized calculation)
-    const bounds = pts.reduce((acc, p) => ({
-      minX: Math.min(acc.minX, p.x),
-      maxX: Math.max(acc.maxX, p.x),
-      minY: Math.min(acc.minY, p.y),
-      maxY: Math.max(acc.maxY, p.y)
-    }), { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity });
-    
-    const centerX = (bounds.minX + bounds.maxX) / 2;
+    // Calculate center position for ROI label
+    const minX = Math.min(...pts.map(p => p.x));
+    const maxX = Math.max(...pts.map(p => p.x));
+    const minY = Math.min(...pts.map(p => p.y));
+    const maxY = Math.max(...pts.map(p => p.y));
+    const centerX = (minX + maxX) / 2;
     
     // Draw ROI label with white text and semi-transparent background
+    ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
     ctx.font = "bold 12px Arial";
     const textMetrics = ctx.measureText(roiType);
     const textWidth = textMetrics.width;
+    const textHeight = 16;
     
     // Position based on ROI type
-    let textY;
+    let bgY, textY;
     if (roiType === "topScreen") {
-      textY = bounds.maxY - 8; // Bottom middle for topScreen
+      // Bottom middle for topScreen
+      bgY = maxY - textHeight - 5;
+      textY = bgY + 3; // Position text inside the background rectangle
     } else {
-      textY = bounds.minY + 17; // Top middle for other ROIs
+      // Top middle for other ROIs
+      bgY = minY + 5;
+      textY = bgY + 3; // Position text inside the background rectangle
     }
     
-    // Center the text horizontally (no background for better performance)
+    // Center the text horizontally (no background)
     ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
     ctx.fillText(roiType, centerX - textWidth / 2, textY);
+    ctx.restore();
   });
 
   ctx.restore();

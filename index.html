@@ -10,24 +10,20 @@
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     
-    <!-- iPhone Status Bar Transparency - PWA Mode -->
+    <!-- PWA and Mobile Optimization -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="RoadXpert">
-    
-    <!-- Safari pinned tab -->
-    <link rel="mask-icon" href="/favicon.svg" color="#1a1a1a">
-    
-    <!-- iPhone Status Bar Transparency - Browser Mode -->
-    <meta name="theme-color" content="rgba(0, 0, 0, 0)">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="rgba(0, 0, 0, 0)">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="rgba(0, 0, 0, 0)">
-    
-    <!-- Additional iPhone optimizations -->
     <meta name="apple-touch-fullscreen" content="yes">
     <meta name="apple-mobile-web-app-orientations" content="portrait">
     
-    <!-- Android/Chrome status bar -->
+    <!-- Theme Colors -->
+    <meta name="theme-color" content="rgba(0, 0, 0, 0)">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="rgba(0, 0, 0, 0)">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="rgba(0, 0, 0, 0)">
+    <meta name="color-scheme" content="dark">
+    
+    <!-- Android/Chrome -->
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="application-name" content="RoadXpert">
     
@@ -35,18 +31,29 @@
     <meta name="msapplication-TileColor" content="rgba(0, 0, 0, 0)">
     <meta name="msapplication-navbutton-color" content="rgba(0, 0, 0, 0)">
     
-    <!-- Color scheme preference -->
-    <meta name="color-scheme" content="dark">
+    <!-- Primary PNG favicons for better quality (Chrome priority) -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=3">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=3">
     
-    <!-- Favicon -->
-    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="shortcut icon" href="/favicon.ico" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="apple-mobile-web-app-title" content="RoadXpert" />
-    <link rel="manifest" href="/site.webmanifest" />
-
-
+    <!-- Standard favicon.ico for IE compatibility -->
+    <link rel="icon" href="/favicon.ico?v=3">
+    <link rel="shortcut icon" href="/favicon.ico?v=3">
+    
+    <!-- Chrome Android icon -->
+    <link rel="icon" sizes="192x192" href="/favicon.png?v=3">
+    
+    <!-- iOS home-screen icon -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    
+    <!-- Safari pinned tabs -->
+    <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#000000">
+    
+    <!-- PWA Manifest - placed after icons for Safari compatibility -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    
+    <!-- Windows/Microsoft specific -->
+    <meta name="msapplication-TileImage" content="/pwa-512x512.png">
+    
     <title>RoadXpert</title>
     <!-- import ONNXRuntime Web from CDN (IIFE)
     <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script> -->
