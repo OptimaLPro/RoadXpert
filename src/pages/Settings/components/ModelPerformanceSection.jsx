@@ -28,7 +28,7 @@ export default function ModelPerformanceSection({
     useRuntime();
 
   // Model Performance state - maps performance levels to runtime backends
-  const [modelPerformance, setModelPerformance] = useState("normal"); // Default to normal (WebAssembly)
+  const [modelPerformance, setModelPerformance] = useState("unlimited"); // Default to ultimate (WebGL)
   const [memoryInfo, setMemoryInfo] = useState(null);
   const [backendInfo, setBackendInfo] = useState(null);
   const [isInitialized, setIsInitialized] = useState(false); // Track if we've initialized
@@ -215,10 +215,20 @@ export default function ModelPerformanceSection({
               );
             }
           }
-        } else if (actualMatchingLevel) {
-          // No saved preference, set based on actual runtime
-          setModelPerformance(actualMatchingLevel);
-          localStorage.setItem("modelPerformanceLevel", actualMatchingLevel);
+        } else {
+          // No saved preference, default to unlimited (ultimate mode)
+          setModelPerformance("unlimited");
+          localStorage.setItem("modelPerformanceLevel", "unlimited");
+          // Switch to WebGL runtime for unlimited mode
+          try {
+            await switchRuntime("webgl");
+          } catch (error) {
+            console.warn("Failed to switch to WebGL for unlimited mode, falling back to actual runtime:", error);
+            if (actualMatchingLevel) {
+              setModelPerformance(actualMatchingLevel);
+              localStorage.setItem("modelPerformanceLevel", actualMatchingLevel);
+            }
+          }
         }
 
         setIsInitialized(true);
