@@ -195,9 +195,9 @@ export const AlertsProvider = ({ children }) => {
   const getInitialRoi = () => {
     const initialRoi = {};
 
-    // Default all ROI to enabled
+    // Default all ROI to disabled
     detectionClasses.forEach((cls) => {
-      initialRoi[cls.id] = true;
+      initialRoi[cls.id] = false;
     });
 
     return initialRoi;
@@ -325,13 +325,13 @@ export const AlertsProvider = ({ children }) => {
   const isUserEnabledForRoi = useCallback(
     (cls) => {
       const classId = getClassIdFromName(cls);
-      if (!classId) return true; // Default to enabled if class not found
-      // Check if explicitly set, otherwise default to true
+      if (!classId) return false; // Default to disabled if class not found
+      // Check if explicitly set, otherwise default to disabled
       const roiKey = classId;
       if (roiKey in regionOfInterest) {
         return regionOfInterest[roiKey];
       }
-      return true; // Default to enabled
+      return false; // Default to disabled
     },
     [regionOfInterest, getClassIdFromName]
   );
