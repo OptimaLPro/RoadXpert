@@ -9,11 +9,11 @@ const StartDriving = () => {
 
   const startAndNavigate = async () => {
     await Promise.all([
-      warmupSpeech(),                // מחמם TTS (ברירת מחדל speech נשארת)
-      warmupAudio("/sounds/DinDin.mp3"), // מחמם נגן אודיו
+      warmupSpeech(),
+      // warmupAudio("/sounds/Click.mp3"),
     ]);
     try {
-      const audio = new Audio("/sounds/Cheers.mp3");
+      const audio = new Audio("/sounds/Click.mp3");
       await audio.play().catch(() => {});
     } catch {}
     navigate("/camera");
