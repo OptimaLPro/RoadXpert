@@ -194,12 +194,10 @@ export const AlertsProvider = ({ children }) => {
     // Set default box alerts (enabled by default for specific classes)
     detectionClasses.forEach((cls) => {
       if (defaultBoxClasses.includes(cls.englishName)) {
-        console.log(`Enabling default box alert for class: ${cls.englishName}`);
         initialAlerts[`${cls.id}-box`] = true;
         initialAlerts[`${cls.id}-voice`] = true;
       }
     });
-    console.log("Initial alerts state:", initialAlerts);
 
     return initialAlerts;
   };
@@ -385,10 +383,6 @@ export const AlertsProvider = ({ children }) => {
   const isUserEnabledForVoice = useCallback(
     (cls) => {
       const classId = getClassIdFromName(cls);
-      console.log(
-        `Checking voice alert for class: ${cls}, resolved ID: ${classId}`
-      );
-      console.log(`Current alerts state:`, alerts);
       const alertEnabled = classId
         ? alerts[`${classId}-voice`] === true
         : defaultVoiceClasses.includes(cls);
@@ -455,9 +449,6 @@ export const AlertsProvider = ({ children }) => {
     setAlerts((prev) => {
       const newAlerts = { ...prev };
       newAlerts[alertKey] = !prev[alertKey];
-
-      // Log the change for debugging
-      console.log(`Alert ${alertKey} changed to: ${newAlerts[alertKey]}`);
 
       // Save to localStorage
       saveToStorage(STORAGE_KEYS.ALERTS, newAlerts);
