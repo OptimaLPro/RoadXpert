@@ -10,7 +10,7 @@ export const useLocation = () => {
 
 export const LocationProvider = ({ children }) => {
   // Core state - simplified to single toggle
-  const [isMovementTrackingEnabled, setIsMovementTrackingEnabled] = useState(true); // Default to true
+  const [isMovementTrackingEnabled, setIsMovementTrackingEnabled] = useState(false); // Default to true
   const [currentSpeed, setCurrentSpeed] = useState(0); // km/h
   const [isUserOnMove, setIsUserOnMove] = useState(false);
   const [locationError, setLocationError] = useState(null);
