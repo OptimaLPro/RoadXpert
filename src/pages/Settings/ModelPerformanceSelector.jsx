@@ -1,7 +1,10 @@
 import { useState } from "react";
 import {
   Card,
-  CardContent
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";

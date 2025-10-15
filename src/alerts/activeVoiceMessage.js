@@ -30,6 +30,7 @@ function speakText(text) {
 function playMp3(url) {
   const audio = new Audio(url);
   audio.play().catch(() => {
+    // fallback beep
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -44,10 +45,12 @@ function playMp3(url) {
 }
 
 export function activeVoiceMessage(className, voiceModes, getClassIdFromName) {
+  // first get the class ID so we can look up the chosen mode
   const classId = getClassIdFromName(className);
   const mode = voiceModes[classId] || "speech";
 
   
+  // decide what text to speak if it's TTS
   let text;
   if (className in classMessageMap) {
     text = classMessageMap[className];
@@ -59,6 +62,7 @@ export function activeVoiceMessage(className, voiceModes, getClassIdFromName) {
   if (mode === "speech") {
     return speakText(text);
   } else {
+    // mode is something like "sounds/Cheers.mp3"
     return playMp3(mode);
   }
 }

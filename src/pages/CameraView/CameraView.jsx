@@ -3,10 +3,12 @@ import { AuroraBackground } from "@/components/ui/aurora-background";
 import WebcamDialog from "@/components/WebcamDialog/WebcamDialog";
 import { useAlerts } from "@/hooks/useAlerts.js";
 import useLoadModel from "@/hooks/useLoadModel";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+import { useNavigate } from "react-router";
 
 const CameraView = () => {
   const { model, loading } = useLoadModel("roadxpert_x1");
+  const navigate = useNavigate();
 
   // Get alert functions from context
   const {
@@ -15,6 +17,7 @@ const CameraView = () => {
     isUserEnabledForVoice,
     isUserEnabledForRoi,
     getUserOnMove,
+    sensitivity,
     roiVisibility
   } = useAlerts();
 
@@ -31,6 +34,8 @@ const CameraView = () => {
   // references
   const cameraRef = useRef(null);
   const canvasRef = useRef(null);
+  // ref לשליטה בלולאת הזיהוי – כאן אנחנו מניחים שהזיהוי תמיד פעיל
+  const detectionActiveRef = useRef(true);
 
   return (
     <div className="h-screen relative flex flex-col justify-center items-center">
