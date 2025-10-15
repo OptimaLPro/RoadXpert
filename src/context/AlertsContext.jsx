@@ -1,5 +1,14 @@
-import React, { createContext, useState, useCallback, useEffect, useMemo } from "react";
-import { setFocusDuration as updateTimeoutManagerFocusDuration, setGlobalAlertTimeout } from "@/alerts/timeoutManager";
+import React, {
+  createContext,
+  useState,
+  useCallback,
+  useEffect,
+  useMemo,
+} from "react";
+import {
+  setFocusDuration as updateTimeoutManagerFocusDuration,
+  setGlobalAlertTimeout,
+} from "@/alerts/timeoutManager";
 import { useLocation } from "@/contexts/LocationContext";
 
 // Detection classes data
@@ -125,7 +134,7 @@ const defaultBoxClasses = [
 
 const defaultFocusClasses = [];
 
-const defaultVoiceClasses = [];
+const defaultVoiceClasses = ["person", "car", "pothole"];
 
 // Create name mapping for lookups - support both Hebrew and English
 const hebrewToIdMap = {};
@@ -185,9 +194,12 @@ export const AlertsProvider = ({ children }) => {
     // Set default box alerts (enabled by default for specific classes)
     detectionClasses.forEach((cls) => {
       if (defaultBoxClasses.includes(cls.englishName)) {
+        console.log(`Enabling default box alert for class: ${cls.englishName}`);
         initialAlerts[`${cls.id}-box`] = true;
+        initialAlerts[`${cls.id}-voice`] = true;
       }
     });
+    console.log("Initial alerts state:", initialAlerts);
 
     return initialAlerts;
   };
@@ -373,25 +385,33 @@ export const AlertsProvider = ({ children }) => {
   const isUserEnabledForVoice = useCallback(
     (cls) => {
       const classId = getClassIdFromName(cls);
+      console.log(
+        `Checking voice alert for class: ${cls}, resolved ID: ${classId}`
+      );
+      console.log(`Current alerts state:`, alerts);
       const alertEnabled = classId
         ? alerts[`${classId}-voice`] === true
         : defaultVoiceClasses.includes(cls);
 
       // Voice alerts only work when user is moving (from location context)
-      return alertEnabled && getLocationUserOnMove();
+      // return alertEnabled && getLocationUserOnMove();
+      return alertEnabled;
     },
     [alerts, getClassIdFromName, getLocationUserOnMove]
   );
 
-  const isUserEnabledForVoiceDropDown = useCallback((cls) => {
-    const classId = getClassIdFromName(cls);
-    const alertEnabled = classId
-      ? alerts[`${classId}-voice`] === true
-      : defaultVoiceClasses.includes(cls);
+  const isUserEnabledForVoiceDropDown = useCallback(
+    (cls) => {
+      const classId = getClassIdFromName(cls);
+      const alertEnabled = classId
+        ? alerts[`${classId}-voice`] === true
+        : defaultVoiceClasses.includes(cls);
 
-    // Voice alerts only work when user is moving (from location context)
-    return alertEnabled;
-  });
+      // Voice alerts only work when user is moving (from location context)
+      return alertEnabled;
+    },
+    [alerts, getClassIdFromName, getLocationUserOnMove]
+  );
 
   // User movement checker - now uses location context
   const getUserOnMove = useCallback(
@@ -536,94 +556,95 @@ export const AlertsProvider = ({ children }) => {
     return detectionClasses.filter((cls) => getActiveAlertsCount(cls.id) > 0)
       .length;
   }, [getActiveAlertsCount]);
-  
-const value = useMemo(() => ({
-    // Data
-    detectionClasses,
-    alertTypes,
 
-    voiceModes,
-    setVoiceMode,
+  const value = useMemo(
+    () => ({
+      // Data
+      detectionClasses,
+      alertTypes,
 
-    // State
-    regionOfInterest,
-    setRegionOfInterest,
-    alerts,
-    setAlerts,
-    isUserOnMove,       // kept for UI toggles; not used by detection path
-    setIsUserOnMove,    // ^
-    sensitivity,
-    setSensitivity,
-    focusDuration,
-    setFocusDuration,
-    roiVisibility,
-    setRoiVisibility,
-    alertTimeout,
-    setAlertTimeout,
+      voiceModes,
+      setVoiceMode,
 
-    // Checkers used by detection (stable)
-    isUserEnabledForBox,
-    isUserEnabledForFocus,
-    isUserEnabledForVoice,
-    isUserEnabledForVoiceDropDown,
-    isUserEnabledForRoi,
-    getUserOnMove,
+      // State
+      regionOfInterest,
+      setRegionOfInterest,
+      alerts,
+      setAlerts,
+      isUserOnMove, // kept for UI toggles; not used by detection path
+      setIsUserOnMove, // ^
+      sensitivity,
+      setSensitivity,
+      focusDuration,
+      setFocusDuration,
+      roiVisibility,
+      setRoiVisibility,
+      alertTimeout,
+      setAlertTimeout,
 
-    // Legacy setters / ROI management / Alert management
-    setBoxEnabled,
-    setFocusEnabled,
-    setVoiceEnabled,
-    setRoiEnabled,
-    handleRegionToggle,
-    toggleAllRegions,
-  handleAlertToggle,
+      // Checkers used by detection (stable)
+      isUserEnabledForBox,
+      isUserEnabledForFocus,
+      isUserEnabledForVoice,
+      isUserEnabledForVoiceDropDown,
+      isUserEnabledForRoi,
+      getUserOnMove,
 
-    // Helpers
-    getActiveAlertsCount,
-    getTotalActiveAlertsCount,
-    getRoiEnabledCount,
-    getConfiguredClassesCount,
-    getClassIdFromHebrew,
-    getClassIdFromEnglish,
-    getClassIdFromName,
-    getEnglishFromClassId,
-    getHebrewFromClassId,
-  }), [
-    voiceModes,
-    regionOfInterest,
-    alerts,
-    isUserOnMove,
-    sensitivity,
-    focusDuration,
-    roiVisibility,
-    alertTimeout,
-    // functions
-    isUserEnabledForBox,
-    isUserEnabledForFocus,
-    isUserEnabledForVoice,
-    isUserEnabledForVoiceDropDown,
-    isUserEnabledForRoi,
-    getUserOnMove,
-    setBoxEnabled,
-    setFocusEnabled,
-    setVoiceEnabled,
-    setRoiEnabled,
-    handleRegionToggle,
-    toggleAllRegions,
-  handleAlertToggle,
-    getActiveAlertsCount,
-    getTotalActiveAlertsCount,
-    getRoiEnabledCount,
-    getConfiguredClassesCount,
-    getClassIdFromHebrew,
-    getClassIdFromEnglish,
-    getClassIdFromName,
-    getEnglishFromClassId,
-    getHebrewFromClassId,
-  ]);
+      // Legacy setters / ROI management / Alert management
+      setBoxEnabled,
+      setFocusEnabled,
+      setVoiceEnabled,
+      setRoiEnabled,
+      handleRegionToggle,
+      toggleAllRegions,
+      handleAlertToggle,
+
+      // Helpers
+      getActiveAlertsCount,
+      getTotalActiveAlertsCount,
+      getRoiEnabledCount,
+      getConfiguredClassesCount,
+      getClassIdFromHebrew,
+      getClassIdFromEnglish,
+      getClassIdFromName,
+      getEnglishFromClassId,
+      getHebrewFromClassId,
+    }),
+    [
+      voiceModes,
+      regionOfInterest,
+      alerts,
+      isUserOnMove,
+      sensitivity,
+      focusDuration,
+      roiVisibility,
+      alertTimeout,
+      // functions
+      isUserEnabledForBox,
+      isUserEnabledForFocus,
+      isUserEnabledForVoice,
+      isUserEnabledForVoiceDropDown,
+      isUserEnabledForRoi,
+      getUserOnMove,
+      setBoxEnabled,
+      setFocusEnabled,
+      setVoiceEnabled,
+      setRoiEnabled,
+      handleRegionToggle,
+      toggleAllRegions,
+      handleAlertToggle,
+      getActiveAlertsCount,
+      getTotalActiveAlertsCount,
+      getRoiEnabledCount,
+      getConfiguredClassesCount,
+      getClassIdFromHebrew,
+      getClassIdFromEnglish,
+      getClassIdFromName,
+      getEnglishFromClassId,
+      getHebrewFromClassId,
+    ]
+  );
   return (
-    <AlertsContext.Provider value={value}>
-      {children}
-    </AlertsContext.Provider>
+    <AlertsContext.Provider value={value}>{children}</AlertsContext.Provider>
   );
 };
